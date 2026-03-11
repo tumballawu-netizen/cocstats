@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoCStats - Clash of Clans Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============ SUPERCELL MAGIC FONT ============ */
+@font-face {
+  font-family: 'SupercellMagic';
+  src: url('https://cdn.jsdelivr.net/gh/kognise/supercell-magic@latest/SupercellMagic.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/kognise/supercell-magic@latest/SupercellMagic.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* ============ THEME VARIABLES ============ */
+[data-theme="dark"] {
+  --bg: #0a0e17;
+  --bg2: #111827;
+  --bg3: #1a2235;
+  --panel: #151d2e;
+  --panel2: #1c2640;
+  --border: rgba(245,200,66,0.15);
+  --border2: rgba(255,255,255,0.06);
+  --text: #e8edf5;
+  --text2: #a0aec0;
+  --muted: #6b7a99;
+  --shadow: rgba(0,0,0,0.5);
+  --overlay: rgba(0,0,0,0.7);
+}
+[data-theme="light"] {
+  --bg: #f0f4ff;
+  --bg2: #e4eaf8;
+  --bg3: #d8e2f5;
+  --panel: #ffffff;
+  --panel2: #f5f8ff;
+  --border: rgba(180,140,0,0.25);
+  --border2: rgba(0,0,0,0.08);
+  --text: #1a2235;
+  --text2: #4a5568;
+  --muted: #8896b0;
+  --shadow: rgba(0,0,0,0.12);
+  --overlay: rgba(255,255,255,0.7);
+}
+
+:root {
+  --gold: #f5c842;
+  --gold2: #c49a20;
+  --gold3: #ffe47a;
+  --blue: #4fa3e0;
+  --green: #4caf73;
+  --red: #e05252;
+  --purple: #9b6dff;
+  --cyan: #00d4ff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background .3s, color .3s;
+  overflow-x: hidden;
+}
+
+/* ============ ANIMATED BACKGROUND ============ */
+.bg-particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  animation: float linear infinite;
+  opacity: 0;
+}
+@keyframes float {
+  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+}
+
+/* ============ HEADER ============ */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 0 20px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: background .3s;
+  box-shadow: 0 2px 20px var(--shadow);
+}
+
+.logo {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 1.5rem;
+  color: var(--gold);
+  cursor: pointer;
+  user-select: none;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 8px rgba(245,200,66,0.4);
+  transition: transform .2s;
+  white-space: nowrap;
+}
+.logo:hover { transform: scale(1.04); }
+.logo span { color: var(--text); }
+
+.header-right { display: flex; align-items: center; gap: 8px; }
+
+.theme-btn {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  transition: all .2s;
+}
+.theme-btn:hover { background: var(--panel2); border-color: var(--gold); transform: scale(1.08); }
+
+.nav-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.nav-btn:hover, .nav-btn.on { color: var(--gold); background: rgba(245,200,66,0.1); }
+
+/* ============ SEARCH BAR ============ */
+.search-bar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  transition: background .3s;
+  position: relative;
+  z-index: 10;
+}
+
+.mode-pills {
+  display: flex;
+  background: var(--bg3);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.pill {
+  background: none; border: none;
+  color: var(--muted);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.78rem; font-weight: 700;
+  padding: 6px 12px; border-radius: 6px;
+  cursor: pointer; transition: all .2s; white-space: nowrap;
+}
+.pill.on { background: var(--gold); color: #1a1200; box-shadow: 0 2px 8px rgba(245,200,66,0.4); }
+
+.siw {
+  flex: 1; min-width: 160px;
+  display: flex;
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: all .2s;
+  box-shadow: 0 2px 12px var(--shadow);
+}
+.siw:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245,200,66,0.15); }
+
+#tag-input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif; font-size: 0.95rem; font-weight: 700;
+  padding: 10px 14px;
+  transition: color .3s;
+}
+#tag-input::placeholder { color: var(--muted); font-weight: 500; }
+
+.btn-search {
+  background: linear-gradient(135deg, var(--gold2), var(--gold));
+  color: #1a1200; border: none;
+  padding: 10px 18px;
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 0.8rem; cursor: pointer;
+  transition: all .2s; white-space: nowrap;
+  letter-spacing: 0.5px;
+}
+.btn-search:hover { background: linear-gradient(135deg, var(--gold), var(--gold3)); transform: scale(1.02); }
+.btn-search:active { transform: scale(0.98); }
+
+.btn-demo {
+  background: none;
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  padding: 9px 14px; border-radius: 9px;
+  font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.82rem;
+  cursor: pointer; transition: all .2s; white-space: nowrap;
+}
+.btn-demo:hover { background: rgba(245,200,66,0.12); transform: scale(1.03); }
+
+/* ============ TABS ============ */
+.tabs {
+  display: flex;
+  gap: 0;
+  background: var(--bg3);
+  border-radius: 10px;
+  padding: 3px;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 10;
+}
+.tab-btn {
+  flex: 1; background: none; border: none;
+  color: var(--muted);
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 0.72rem; cursor: pointer;
+  padding: 9px 8px; border-radius: 8px;
+  transition: all .25s; letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.tab-btn.on {
+  background: linear-gradient(135deg, var(--gold2), var(--gold));
+  color: #1a1200;
+  box-shadow: 0 2px 12px rgba(245,200,66,0.4);
+}
+
+/* ============ HOME PAGE ============ */
+.home-wrap {
+  max-width: 700px; margin: 0 auto;
+  padding: 50px 20px 40px;
+  text-align: center;
+  position: relative; z-index: 1;
+  animation: fadeInUp .6s ease;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.home-title {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  color: var(--gold);
+  text-shadow: 0 4px 20px rgba(245,200,66,0.4), 0 0 60px rgba(245,200,66,0.15);
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+  line-height: 1.2;
+}
+.home-sub {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: clamp(1rem, 3vw, 1.4rem);
+  color: var(--text2);
+  margin-bottom: 30px;
+  letter-spacing: 0.5px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px; margin: 24px 0;
+}
+.hc {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px 8px;
+  text-align: center;
+  transition: all .25s;
+  animation: fadeInUp .6s ease both;
+}
+.hc:nth-child(1){animation-delay:.1s}
+.hc:nth-child(2){animation-delay:.2s}
+.hc:nth-child(3){animation-delay:.3s}
+.hc:nth-child(4){animation-delay:.4s}
+.hc:hover { transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); border-color: var(--gold); }
+.hc .n {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 1.5rem; color: var(--gold);
+  text-shadow: 0 2px 8px rgba(245,200,66,0.3);
+}
+.hc .l { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 5px; }
+
+.search-hint {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px 24px;
+  font-size: .88rem; color: var(--text2);
+  line-height: 1.7; text-align: left;
+  animation: fadeInUp .6s .5s ease both;
+}
+.search-hint strong { color: var(--gold); }
+
+/* ============ RESULTS ============ */
+#results {
+  padding: 16px 20px 60px;
+  max-width: 1100px; margin: 0 auto;
+  position: relative; z-index: 1;
+  animation: fadeInUp .4s ease;
+}
+
+.spinner {
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  border: 4px solid var(--bg3);
+  border-top-color: var(--gold);
+  animation: spin .7s linear infinite;
+  margin: 60px auto 16px;
+  box-shadow: 0 0 20px rgba(245,200,66,0.2);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-txt { text-align: center; color: var(--muted); font-size: .9rem; }
+
+.err-box {
+  background: rgba(224,82,82,.08);
+  border: 1px solid rgba(224,82,82,.3);
+  border-radius: 14px; padding: 20px 24px;
+  color: #ff8080; text-align: center; line-height: 1.8;
+}
+.info-banner {
+  background: rgba(245,200,66,.06);
+  border: 1px solid rgba(245,200,66,.18);
+  border-radius: 10px; padding: 10px 16px;
+  font-size: .8rem; color: #c9a830; margin-bottom: 14px;
+}
+
+/* ============ PROFILE HEADER ============ */
+.ph {
+  background: linear-gradient(135deg, var(--panel), var(--panel2));
+  border: 1px solid var(--border);
+  border-radius: 18px; padding: 22px 24px;
+  display: flex; gap: 18px;
+  align-items: flex-start; margin-bottom: 16px;
+  flex-wrap: wrap; position: relative; overflow: hidden;
+  box-shadow: 0 4px 24px var(--shadow);
+  animation: fadeInUp .4s ease;
+}
+.ph-glow {
+  position: absolute; top: -60px; right: -60px;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,200,66,.08), transparent 70%);
+  pointer-events: none;
+}
+.ph-troops-bg {
+  position: absolute; right: 0; top: 0; bottom: 0;
+  width: 220px; display: flex; align-items: center;
+  justify-content: flex-end; padding-right: 20px;
+  gap: 8px; pointer-events: none; overflow: hidden; opacity: 0.12;
+}
+.ph-troops-bg img { width: 55px; height: 55px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+
+.av {
+  width: 70px; height: 70px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold2), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 1.6rem; color: #1a1200; flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(245,200,66,.3), 0 4px 20px rgba(245,200,66,.2);
+  position: relative; z-index: 1;
+}
+
+.pname {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 1.35rem; color: var(--gold);
+  margin-bottom: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  text-shadow: 0 2px 8px rgba(245,200,66,0.3);
+  letter-spacing: 0.5px;
+}
+.league-badge { width: 30px; height: 30px; object-fit: contain; }
+.ptag { color: var(--muted); font-size: 0.82rem; margin-bottom: 8px; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.badge {
+  display: inline-block; padding: 3px 10px;
+  border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+  transition: transform .15s;
+}
+.badge:hover { transform: scale(1.05); }
+.bg { background: rgba(245,200,66,.12); color: var(--gold); border: 1px solid rgba(245,200,66,.28); }
+.bb { background: rgba(79,163,224,.12); color: var(--blue); border: 1px solid rgba(79,163,224,.28); }
+.bgr { background: rgba(76,175,115,.12); color: var(--green); border: 1px solid rgba(76,175,115,.28); }
+.bp { background: rgba(155,109,255,.12); color: var(--purple); border: 1px solid rgba(155,109,255,.28); }
+.br { background: rgba(224,82,82,.12); color: var(--red); border: 1px solid rgba(224,82,82,.28); }
+
+.th-box {
+  border-radius: 12px; padding: 10px 16px;
+  text-align: center; flex-shrink: 0; margin-left: auto;
+  min-width: 76px; position: relative; z-index: 1;
+  box-shadow: 0 4px 16px var(--shadow);
+}
+.th-n {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 2rem; line-height: 1;
+}
+.th-l { font-size: 0.58rem; text-transform: uppercase; letter-spacing: .08em; margin-top: 3px; opacity: .8; }
+
+/* ============ CARDS ============ */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.gf { margin-bottom: 14px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 14px; padding: 16px 18px;
+  transition: border-color .2s, box-shadow .2s;
+  animation: fadeInUp .4s ease both;
+}
+.card:hover { border-color: var(--border); box-shadow: 0 4px 20px var(--shadow); }
+
+.ct {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 0.72rem; color: var(--gold);
+  text-transform: uppercase; letter-spacing: .08em;
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.ct::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+.s2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.s3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.si { text-align: center; padding: 7px 3px; }
+.si .v { font-size: 1.25rem; font-weight: 800; color: var(--text); transition: color .3s; }
+.si .k { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 3px; }
+.vg{color:var(--gold)!important}.vb{color:var(--blue)!important}.vgr{color:var(--green)!important}.vp{color:var(--purple)!important}.vr{color:var(--red)!important}
+
+/* ============ HEROES ============ */
+.hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+.hcard {
+  background: var(--bg3);
+  border-radius: 14px; padding: 14px;
+  border: 1px solid var(--border2);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  transition: all .25s; position: relative; overflow: hidden; cursor: default;
+}
+.hcard::before {
+  content: ''; position: absolute; inset: 0; border-radius: 14px;
+  background: linear-gradient(135deg, transparent 60%, rgba(255,255,255,.03));
+  pointer-events: none;
+}
+.hcard:hover { transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); border-color: var(--border); }
+.hcard.maxed { border-color: rgba(245,200,66,.4); background: linear-gradient(135deg, rgba(245,200,66,.07), var(--bg3)); }
+.max-tag {
+  position: absolute; top: 8px; right: 8px;
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: .5rem; color: var(--gold);
+  background: rgba(245,200,66,.18); border: 1px solid rgba(245,200,66,.35);
+  border-radius: 4px; padding: 2px 5px; letter-spacing: .5px;
+}
+.hero-img-wrap {
+  width: 76px; height: 76px; border-radius: 50%;
+  overflow: hidden; margin-bottom: 9px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px var(--shadow);
+  border: 3px solid rgba(255,255,255,.1);
+  transition: border-color .2s;
+}
+.hcard.maxed .hero-img-wrap { border-color: rgba(245,200,66,.4); }
+.hero-img-wrap img { width: 76px; height: 76px; object-fit: cover; }
+.hname { font-size: .78rem; font-weight: 800; color: var(--text); margin-bottom: 3px; line-height: 1.3; }
+.hlvl { font-size: 1.1rem; font-weight: 900; }
+.hmax-txt { font-size: 0.62rem; color: var(--muted); }
+.lbar { height: 5px; border-radius: 999px; background: rgba(255,255,255,.06); margin-top: 6px; overflow: hidden; width: 100%; }
+.lfill { height: 100%; border-radius: 999px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+
+/* ============ TROOPS ============ */
+.tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 7px; }
+.tc {
+  background: var(--bg3); border-radius: 10px;
+  padding: 9px 4px; text-align: center;
+  border: 1px solid var(--border2);
+  transition: all .2s; position: relative; cursor: default;
+}
+.tc:hover { border-color: var(--border); transform: translateY(-3px); box-shadow: 0 6px 16px var(--shadow); }
+.tc.maxed { border-color: rgba(245,200,66,.28); }
+.tico {
+  width: 44px; height: 44px; border-radius: 9px;
+  margin: 0 auto 5px; overflow: hidden;
+  background: var(--bg2);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.tico img { width: 44px; height: 44px; object-fit: contain; }
+.tn { font-size: 0.58rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.tl { font-size: 0.8rem; font-weight: 800; color: var(--gold); margin-top: 1px; }
+.tmx { font-size: 0.52rem; color: var(--green); font-weight: 800; }
+
+/* ============ CLAN LINK ============ */
+.clan-link {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all .2s;
+}
+.clan-link:hover { border-color: var(--border); transform: translateX(3px); }
+.clan-badge { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+
+/* ============ ACHIEVEMENTS ============ */
+.alist { display: flex; flex-direction: column; gap: 6px; }
+.ai {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg3); border-radius: 9px;
+  padding: 9px 12px; border: 1px solid var(--border2);
+  transition: border-color .2s;
+}
+.ai:hover { border-color: var(--border); }
+.astars { margin-left: auto; flex-shrink: 0; display: flex; gap: 2px; }
+.star { width: 12px; height: 12px; background: var(--gold); clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); display: inline-block; }
+.star.off { background: var(--bg2); }
+
+/* ============ MEMBERS ============ */
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
+.mc {
+  background: var(--bg3); border-radius: 10px;
+  padding: 11px; display: flex; align-items: center; gap: 9px;
+  border: 1px solid var(--border2); cursor: pointer; transition: all .2s;
+}
+.mc:hover { border-color: var(--border); transform: translateY(-2px); box-shadow: 0 4px 12px var(--shadow); }
+.mth {
+  width: 34px; height: 34px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 0.78rem; flex-shrink: 0;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+/* ============ CWL SECTION ============ */
+.cwl-loading { text-align: center; padding: 30px; color: var(--muted); font-size: .9rem; }
+.cwl-rounds {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.round-btn {
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--muted); padding: 6px 14px; border-radius: 8px;
+  font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .78rem;
+  cursor: pointer; transition: all .2s;
+}
+.round-btn:hover, .round-btn.on { background: var(--gold); color: #1a1200; border-color: var(--gold); box-shadow: 0 2px 10px rgba(245,200,66,.3); }
+
+.cwl-war-card {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 14px; padding: 16px 18px;
+  margin-bottom: 12px;
+  transition: all .25s; animation: fadeInUp .3s ease;
+}
+.cwl-war-card:hover { border-color: var(--border); box-shadow: 0 4px 20px var(--shadow); }
+.cwl-war-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 14px; flex-wrap: wrap;
+}
+.cwl-clan {
+  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 100px;
+}
+.cwl-badge { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+.cwl-vs {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 1rem; color: var(--red);
+  text-shadow: 0 0 10px rgba(224,82,82,.4);
+  padding: 0 8px;
+}
+.cwl-score {
+  display: flex; gap: 6px; align-items: center;
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: 1.1rem;
+}
+.cwl-stars { color: var(--gold); text-shadow: 0 0 8px rgba(245,200,66,.4); }
+.cwl-dest { font-size: .75rem; color: var(--muted); font-weight: 700; }
+
+/* TH Breakdown */
+.th-breakdown {
+  display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px;
+}
+.th-chip {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 7px; padding: 4px 9px;
+  font-size: .72rem; font-weight: 800;
+  display: flex; align-items: center; gap: 4px;
+  transition: all .2s;
+}
+.th-chip:hover { border-color: var(--border); transform: scale(1.05); }
+.th-chip .th-num {
+  font-family: 'SupercellMagic', 'Nunito', sans-serif;
+  font-size: .7rem;
+}
+.th-chip .th-count { color: var(--gold); }
+
+.war-state {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: .68rem; font-weight: 800; margin-left: auto;
+}
+.state-inWar { background: rgba(224,82,82,.15); color: var(--red); border: 1px solid rgba(224,82,82,.3); }
+.state-warEnded { background: rgba(76,175,115,.15); color: var(--green); border: 1px solid rgba(76,175,115,.3); }
+.state-preparation { background: rgba(245,200,66,.15); color: var(--gold); border: 1px solid rgba(245,200,66,.3); }
+.state-notInWar { background: rgba(107,122,153,.15); color: var(--muted); border: 1px solid rgba(107,122,153,.3); }
+
+.divider { height: 1px; background: var(--border2); margin: 12px 0; }
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:768px) {
+  .g3 { grid-template-columns: 1fr 1fr; }
+  .hgrid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+  .ph-troops-bg { display: none; }
+  .tabs { overflow-x: auto; }
+}
+@media(max-width:540px) {
+  .g2, .g3 { grid-template-columns: 1fr; }
+  .home-grid { grid-template-columns: 1fr 1fr; }
+  .ph { flex-direction: column; }
+  .th-box { margin-left: 0; }
+  header { padding: 0 12px; }
+  .search-bar { padding: 8px 12px; }
+  #results { padding: 12px 12px 50px; }
+  .logo { font-size: 1.2rem; }
+}
+
+footer {
+  text-align: center; color: var(--muted);
+  font-size: .76rem;
+  border-top: 1px solid var(--border2);
+  padding: 20px 24px; margin-top: 20px;
+  position: relative; z-index: 1;
+}
+footer a { color: var(--gold); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- Animated background particles -->
+<div class="bg-particles" id="particles"></div>
+
+<header>
+  <div class="logo" onclick="goHome()">CoC<span>Stats</span></div>
+  <div class="header-right">
+    <button class="nav-btn on" id="nb-p" onclick="setMode('player')">Players</button>
+    <button class="nav-btn" id="nb-c" onclick="setMode('clan')">Clans</button>
+    <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">🌙</button>
+  </div>
+</header>
+
+<div class="search-bar">
+  <div class="mode-pills">
+    <button class="pill on" id="pill-p" onclick="setMode('player')">Player</button>
+    <button class="pill" id="pill-c" onclick="setMode('clan')">Clan</button>
+  </div>
+  <div class="siw">
+    <input id="tag-input" type="text" placeholder="#PLAYER_TAG atau #CLAN_TAG" autocomplete="off"/>
+    <button class="btn-search" onclick="doSearch()">SEARCH</button>
+  </div>
+  <button class="btn-demo" onclick="loadDemo()">DEMO</button>
+</div>
+
+<div id="home">
+  <div class="home-wrap">
+    <div class="home-title">CoCStats</div>
+    <div class="home-sub">Clash of Clans Tracker 2026</div>
+    <div class="home-grid">
+      <div class="hc"><div class="n">TH18</div><div class="l">Max Town Hall</div></div>
+      <div class="hc"><div class="n">Live</div><div class="l">Data Langsung</div></div>
+      <div class="hc"><div class="n">CWL</div><div class="l">War League</div></div>
+      <div class="hc"><div class="n">Free</div><div class="l">Gratis</div></div>
+    </div>
+    <div class="search-hint" style="margin-top:16px">
+      <strong>Cara pakai:</strong> Ketik tag pemain (contoh: <strong>#2PP9UV2QL</strong>) atau tag klan (contoh: <strong>#YCYG2YU</strong>) di kotak search di atas, lalu tekan Search.<br><br>
+      Untuk melihat <strong>Clan War League</strong>, search tag klan lalu pilih tab <strong>CWL</strong>.
+    </div>
+  </div>
+</div>
+
+<div id="results" style="display:none"></div>
+
+<footer>
+  CoCStats 2026 &mdash; Fan-made tracker. Not affiliated with Supercell.<br>
+  Data via <a href="https://developer.clashofclans.com" target="_blank">Clash of Clans API</a>
+</footer>
+
+<script>
+// ============================================
+// CONFIG
+// ============================================
+var PROXY = 'https://clash-proxy--reinhardsteven1.replit.app';
+var mode = 'player';
+var currentData = null;
+var currentTag = '';
+var cwlData = null;
+var cwlWars = {};
+
+// ============================================
+// PARTICLES
+// ============================================
+(function(){
+  var container = document.getElementById('particles');
+  var colors = ['#f5c842','#c49a20','#4fa3e0','#9b6dff','#4caf73'];
+  for(var i=0;i<18;i++){
+    var p = document.createElement('div');
+    p.className = 'particle';
+    var size = Math.random()*4+2;
+    p.style.cssText = [
+      'width:'+size+'px','height:'+size+'px',
+      'left:'+Math.random()*100+'%',
+      'background:'+colors[Math.floor(Math.random()*colors.length)],
+      'animation-duration:'+(Math.random()*20+15)+'s',
+      'animation-delay:'+(-Math.random()*20)+'s',
+      'border-radius:50%'
+    ].join(';');
+    container.appendChild(p);
+  }
+})();
+
+// ============================================
+// THEME
+// ============================================
+var theme = 'dark';
+try { theme = localStorage.getItem('coc_theme') || 'dark'; } catch(e){}
+document.documentElement.setAttribute('data-theme', theme);
+document.getElementById('theme-btn').textContent = theme==='dark'?'☀️':'🌙';
+
+function toggleTheme(){
+  theme = theme==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('theme-btn').textContent = theme==='dark'?'☀️':'🌙';
+  try { localStorage.setItem('coc_theme', theme); } catch(e){}
+}
+
+// ============================================
+// NAVIGATION
+// ============================================
+function setMode(m){
+  mode = m;
+  ['p','c'].forEach(function(x){
+    var isActive = (x==='p'&&m==='player')||(x==='c'&&m==='clan');
+    document.getElementById('pill-'+x).className = 'pill'+(isActive?' on':'');
+    document.getElementById('nb-'+x).className = 'nav-btn'+(isActive?' on':'');
+  });
+  document.getElementById('tag-input').placeholder = m==='player'?'#PLAYER_TAG (cth: #2PP9UV2QL)':'#CLAN_TAG (cth: #YCYG2YU)';
+}
+
+function goHome(){
+  document.getElementById('home').style.display='';
+  document.getElementById('results').style.display='none';
+  document.getElementById('results').innerHTML='';
+}
+
+document.getElementById('tag-input').addEventListener('keydown',function(e){if(e.key==='Enter')doSearch();});
+
+// ============================================
+// SEARCH
+// ============================================
+function doSearch(){
+  var tag = document.getElementById('tag-input').value.trim();
+  if(!tag) return;
+  if(tag[0]!=='#') tag='#'+tag;
+  tag = tag.toUpperCase().replace(/O/g,'0');
+  currentTag = tag;
+  showLoading();
+  var type = mode==='player'?'players':'clans';
+  fetch(PROXY+'/api?tag='+encodeURIComponent(tag)+'&type='+type)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d.reason||d.error){showErr('CoC API Error: '+(d.message||d.reason||d.error));return;}
+      currentData = d;
+      cwlData = null; cwlWars = {};
+      if(mode==='player') renderPlayer(d);
+      else renderClan(d);
+    })
+    .catch(function(e){showErr('Tidak bisa terhubung ke server.<br>Pastikan server proxy masih aktif.<br><small>'+e.message+'</small>');});
+}
+
+function showLoading(){
+  document.getElementById('home').style.display='none';
+  document.getElementById('results').style.display='';
+  document.getElementById('results').innerHTML='<div class="spinner"></div><div class="loading-txt">Mengambil data...</div>';
+}
+function showErr(msg){
+  document.getElementById('home').style.display='none';
+  document.getElementById('results').style.display='';
+  document.getElementById('results').innerHTML='<div class="err-box"><strong>Gagal mengambil data</strong><br><br>'+msg+'<br><br><small style="color:var(--muted)">Klik <strong style="color:var(--gold)">DEMO</strong> untuk contoh tampilan.</small></div>';
+}
+
+// ============================================
+// WIKI IMAGES
+// ============================================
+var WIKI = 'https://static.wikia.nocookie.net/clashofclans/images';
+var HERO_IMG = {
+  'Barbarian King':  WIKI+'/1/1b/Barbarian_King_info.png',
+  'Archer Queen':    WIKI+'/d/d3/Archer_Queen_info.png',
+  'Grand Warden':    WIKI+'/a/a4/Grand_Warden_info.png',
+  'Royal Champion':  WIKI+'/3/3b/Royal_Champion_info.png',
+  'Minion Prince':   WIKI+'/5/5c/Minion_Prince_info.png',
+  'Battle Machine':  WIKI+'/0/0c/Battle_Machine_info.png',
+};
+var TROOP_IMG = {
+  'Barbarian':WIKI+'/3/37/Barbarian_info.png','Archer':WIKI+'/7/7a/Archer_info.png',
+  'Giant':WIKI+'/d/dd/Giant_info.png','Goblin':WIKI+'/c/c4/Goblin_info.png',
+  'Wall Breaker':WIKI+'/7/72/Wall_Breaker_info.png','Balloon':WIKI+'/d/d9/Balloon_info.png',
+  'Wizard':WIKI+'/4/44/Wizard_info.png','Healer':WIKI+'/d/d7/Healer_info.png',
+  'Dragon':WIKI+'/6/6f/Dragon_info.png','P.E.K.K.A':WIKI+'/8/8e/P.E.K.K.A_info.png',
+  'Baby Dragon':WIKI+'/e/e4/Baby_Dragon_info.png','Miner':WIKI+'/d/d3/Miner_info.png',
+  'Electro Dragon':WIKI+'/0/0a/Electro_Dragon_info.png','Yeti':WIKI+'/0/04/Yeti_info.png',
+  'Dragon Rider':WIKI+'/a/a1/Dragon_Rider_info.png','Electro Titan':WIKI+'/7/74/Electro_Titan_info.png',
+  'Root Rider':WIKI+'/d/d3/Root_Rider_info.png','Thrower':WIKI+'/e/e4/Thrower_info.png',
+  'Minion':WIKI+'/b/ba/Minion_info.png','Hog Rider':WIKI+'/4/47/Hog_Rider_info.png',
+  'Valkyrie':WIKI+'/0/0e/Valkyrie_info.png','Golem':WIKI+'/f/f8/Golem_info.png',
+  'Witch':WIKI+'/e/e4/Witch_info.png','Lava Hound':WIKI+'/7/7e/Lava_Hound_info.png',
+  'Bowler':WIKI+'/0/0b/Bowler_info.png','Ice Golem':WIKI+'/e/e6/Ice_Golem_info.png',
+  'Headhunter':WIKI+'/e/e0/Headhunter_info.png',
+  'Super Barbarian':WIKI+'/d/d3/Super_Barbarian_info.png',
+  'Wall Wrecker':WIKI+'/5/52/Wall_Wrecker_info.png','Battle Blimp':WIKI+'/a/ac/Battle_Blimp_info.png',
+  'Stone Slammer':WIKI+'/f/f5/Stone_Slammer_info.png','Siege Barracks':WIKI+'/4/43/Siege_Barracks_info.png',
+  'Log Launcher':WIKI+'/1/19/Log_Launcher_info.png','Flame Flinger':WIKI+'/e/e0/Flame_Flinger_info.png',
+  'Battle Drill':WIKI+'/f/f6/Battle_Drill_info.png',
+  'Raged Barbarian':WIKI+'/d/d9/Raged_Barbarian_info.png','Sneaky Archer':WIKI+'/1/1a/Sneaky_Archer_info.png',
+  'Boxer Giant':WIKI+'/1/17/Boxer_Giant_info.png','Beta Minion':WIKI+'/1/14/Beta_Minion_info.png',
+  'Bomber':WIKI+'/9/98/Bomber_info.png','Cannon Cart':WIKI+'/5/5c/Cannon_Cart_info.png',
+  'Night Witch':WIKI+'/8/82/Night_Witch_info.png','Drop Ship':WIKI+'/4/41/Drop_Ship_info.png',
+  'Hog Glider':WIKI+'/9/9c/Hog_Glider_info.png',
+};
+var SPELL_IMG = {
+  'Lightning Spell':WIKI+'/d/d6/Lightning_Spell_info.png',
+  'Healing Spell':WIKI+'/b/b4/Healing_Spell_info.png',
+  'Rage Spell':WIKI+'/c/c4/Rage_Spell_info.png',
+  'Freeze Spell':WIKI+'/7/72/Freeze_Spell_info.png',
+  'Earthquake Spell':WIKI+'/c/c6/Earthquake_Spell_info.png',
+  'Haste Spell':WIKI+'/5/52/Haste_Spell_info.png',
+  'Clone Spell':WIKI+'/b/b5/Clone_Spell_info.png',
+  'Bat Spell':WIKI+'/e/e8/Bat_Spell_info.png',
+  'Invisibility Spell':WIKI+'/6/64/Invisibility_Spell_info.png',
+  'Recall Spell':WIKI+'/f/f2/Recall_Spell_info.png',
+  'Skeleton Spell':WIKI+'/c/c2/Skeleton_Spell_info.png',
+  'Poison Spell':WIKI+'/c/c8/Poison_Spell_info.png',
+  'Overgrowth Spell':WIKI+'/1/17/Overgrowth_Spell_info.png',
+  'Revive Spell':WIKI+'/f/f2/Recall_Spell_info.png',
+  'Goblin Spell':WIKI+'/c/c4/Goblin_Spell_info.png',
+};
+var RANDOM_TROOPS = ['Barbarian','Archer','Dragon','P.E.K.K.A','Wizard','Hog Rider','Valkyrie','Goblin','Giant','Balloon','Witch','Bowler'];
+
+// ============================================
+// HELPERS
+// ============================================
+var HERO_CFG = {
+  'Barbarian King':  {abbr:'BK',bg:'#5a2800',c:'#ff9940'},
+  'Archer Queen':    {abbr:'AQ',bg:'#4a002a',c:'#ff80b0'},
+  'Grand Warden':    {abbr:'GW',bg:'#001f5a',c:'#80b0ff'},
+  'Royal Champion':  {abbr:'RC',bg:'#003a24',c:'#80ffb0'},
+  'Minion Prince':   {abbr:'MP',bg:'#2a0045',c:'#c080ff'},
+  'Battle Machine':  {abbr:'BM',bg:'#00243a',c:'#80d4ff'},
+};
+var TH_CFG = {
+  1:{bg:'#2a1800',bd:'#c49a20',fc:'#f5c842'},4:{bg:'#1a2a00',bd:'#60a000',fc:'#90d040'},
+  7:{bg:'#00182a',bd:'#0080c0',fc:'#40b0ff'},10:{bg:'#1a0030',bd:'#8000c0',fc:'#c060ff'},
+  13:{bg:'#300010',bd:'#c00050',fc:'#ff6090'},16:{bg:'#001a30',bd:'#0060b0',fc:'#40a0ff'},
+};
+function thCfg(lvl){var k=1;[1,4,7,10,13,16].forEach(function(t){if(lvl>=t)k=t;});return TH_CFG[k];}
+var SIEGE = ['Wall Wrecker','Battle Blimp','Stone Slammer','Siege Barracks','Log Launcher','Flame Flinger','Battle Drill'];
+function fmt(n){return n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':(n||0).toString();}
+function starsHTML(n){var s='';for(var i=0;i<3;i++)s+='<span class="star'+(i<n?'':' off')+'"></span>';return '<div class="astars">'+s+'</div>';}
+function roleFmt(r){return({'leader':'Leader','coLeader':'Co-Leader','elder':'Elder','member':'Member'})[r]||r||'Member';}
+
+function imgOrFallback(src, fallbackHTML, className){
+  if(src) return '<img src="'+src+'" class="'+(className||'')+'" onerror="this.style.display=\'none\';if(this.nextSibling)this.nextSibling.style.display=\'flex\'">'
+    +'<div style="display:none;width:100%;height:100%;align-items:center;justify-content:center">'+fallbackHTML+'</div>';
+  return '<div style="display:flex;width:100%;height:100%;align-items:center;justify-content:center">'+fallbackHTML+'</div>';
+}
+
+// ============================================
+// HERO CARD
+// ============================================
+function heroCard(h){
+  var cfg = HERO_CFG[h.name]||{abbr:h.name.substring(0,2).toUpperCase(),bg:'#1c2333',c:'var(--gold)'};
+  var pct = Math.min(100,Math.round(h.level/h.maxLevel*100));
+  var isMax = h.level>=h.maxLevel;
+  var barC = isMax?'background:linear-gradient(90deg,#c49a20,#f5c842)':'background:linear-gradient(90deg,'+cfg.c+'55,'+cfg.c+')';
+  var imgSrc = HERO_IMG[h.name]||'';
+  return '<div class="hcard'+(isMax?' maxed':'')+'">'
+    +(isMax?'<div class="max-tag">MAX</div>':'')
+    +'<div class="hero-img-wrap" style="border-color:'+cfg.c+'44;background:'+cfg.bg+'">'
+    +(imgSrc?'<img src="'+imgSrc+'" style="width:76px;height:76px;object-fit:contain" onerror="this.outerHTML=\'<span style=\\\"font-family:SupercellMagic,Nunito,sans-serif;font-size:1rem;color:'+cfg.c+'\\\">'+cfg.abbr+'</span>\'">'
+      :'<span style="font-family:SupercellMagic,Nunito,sans-serif;font-size:1rem;color:'+cfg.c+'">'+cfg.abbr+'</span>')
+    +'</div>'
+    +'<div class="hname">'+h.name+'</div>'
+    +'<div><span class="hlvl" style="color:'+cfg.c+'">'+h.level+'</span><span class="hmax-txt"> / '+h.maxLevel+'</span></div>'
+    +'<div class="lbar"><div class="lfill" style="width:'+pct+'%;'+barC+'"></div></div>'
+    +'</div>';
+}
+
+// ============================================
+// TROOP CARD
+// ============================================
+function troopCard(t, isSpell){
+  var imgSrc = isSpell ? (SPELL_IMG[t.name]||null) : (TROOP_IMG[t.name]||null);
+  var isMax = t.level>=t.maxLevel;
+  var abbr = t.name.replace(' Spell','').replace('Super ','S.').substring(0,4).toUpperCase();
+  return '<div class="tc'+(isMax?' maxed':'')+'">'
+    +'<div class="tico">'
+    +(imgSrc?'<img src="'+imgSrc+'" onerror="this.outerHTML=\'<span style=\\\"font-size:.55rem;font-weight:700;color:rgba(255,255,255,.8)\\\">'+abbr+'</span>\'">'
+      :'<span style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.8)">'+abbr+'</span>')
+    +'</div>'
+    +'<div class="tn">'+t.name.replace(' Spell','')+'</div>'
+    +'<div class="tl">'+t.level+'</div>'
+    +(isMax?'<div class="tmx">MAX</div>':'')
+    +'</div>';
+}
+
+// ============================================
+// TH BOX
+// ============================================
+function thBox(lvl){
+  var tc = thCfg(lvl||1);
+  return '<div class="th-box" style="background:linear-gradient(135deg,'+tc.bg+','+tc.bg+'bb);border:2px solid '+tc.bd+';box-shadow:0 4px 16px '+tc.bd+'44">'
+    +'<div class="th-n" style="color:'+tc.fc+'">'+(lvl||1)+'</div>'
+    +'<div class="th-l" style="color:'+tc.fc+'">Town Hall</div>'
+    +'</div>';
+}
+
+// ============================================
+// RENDER PLAYER
+// ============================================
+function renderPlayer(d){
+  var homeH = (d.heroes||[]).filter(function(h){return!h.village||h.village==='home';});
+  var bbH   = (d.heroes||[]).filter(function(h){return h.village==='builderBase';});
+  var allH  = homeH.concat(bbH);
+  var troops = (d.troops||[]).filter(function(t){return(!t.village||t.village==='home')&&SIEGE.indexOf(t.name)===-1;});
+  var siege  = (d.troops||[]).filter(function(t){return(!t.village||t.village==='home')&&SIEGE.indexOf(t.name)!==-1;});
+  var bbT    = (d.troops||[]).filter(function(t){return t.village==='builderBase';});
+  var spells = d.spells||[];
+
+  var rTroops = RANDOM_TROOPS.slice().sort(function(){return Math.random()-.5;}).slice(0,4)
+    .map(function(n){return TROOP_IMG[n]?'<img src="'+TROOP_IMG[n]+'" onerror="this.style.display=\'none\'">':''}).join('');
+
+  var leagueH = d.league&&d.league.iconUrls
+    ?'<img src="'+(d.league.iconUrls.medium||d.league.iconUrls.small)+'" class="league-badge" onerror="this.style.display=\'none\'">'
+    :'';
+  var clanBadge = d.clan&&d.clan.badgeUrls
+    ?'<img src="'+(d.clan.badgeUrls.medium||d.clan.badgeUrls.small)+'" class="clan-badge" onerror="this.style.display=\'none\'">'
+    :'<div style="width:44px;height:44px;border-radius:9px;background:linear-gradient(135deg,#3a2400,#7a5000);display:flex;align-items:center;justify-content:center;font-family:SupercellMagic,Nunito,sans-serif;font-size:.7rem;color:var(--gold)">LAN</div>';
+  var clanH = d.clan
+    ?'<div class="clan-link" onclick="searchClan(\''+d.clan.tag+'\')">'
+      +clanBadge
+      +'<div><div style="font-size:.9rem;font-weight:800">'+d.clan.name+'</div>'
+      +'<div style="font-size:.7rem;color:var(--muted)">'+d.clan.tag+'</div>'
+      +'<div style="font-size:.7rem;font-weight:700;color:var(--gold);margin-top:2px">'+roleFmt(d.role)+'</div></div></div>'
+    :'<div style="color:var(--muted);padding:8px 0;font-size:.9rem">Tidak ada klan</div>';
+
+  var achH = (d.achievements||[]).slice(0,12).map(function(a){
+    return '<div class="ai">'
+      +'<div style="width:30px;height:30px;border-radius:7px;background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.18);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--gold);flex-shrink:0">ACH</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:.82rem;font-weight:700">'+a.name+'</div>'
+      +'<div style="font-size:.7rem;color:var(--muted)">'+(a.completionInfo||'')+'</div></div>'
+      +starsHTML(Math.min(a.stars||0,3))+'</div>';
+  }).join('');
+
+  document.getElementById('results').innerHTML =
+    '<div class="info-banner">Data langsung dari CoC API. Update 2026: TH18, Minion Prince, semua konten terbaru.</div>'
+
+    // PROFILE HEADER
+    +'<div class="ph">'
+    +'<div class="ph-glow"></div>'
+    +'<div class="ph-troops-bg">'+rTroops+'</div>'
+    +'<div class="av" style="position:relative;z-index:1">'+(d.name||'?').charAt(0)+'</div>'
+    +'<div style="flex:1;min-width:0;position:relative;z-index:1">'
+    +'<div class="pname">'+(d.name||'Unknown')+leagueH+'</div>'
+    +'<div class="ptag">'+d.tag+'</div>'
+    +'<div class="badges">'
+    +'<span class="badge bg">'+(d.trophies||0).toLocaleString()+' Trofi</span>'
+    +(d.league?'<span class="badge bp">'+d.league.name+'</span>':'')
+    +(d.clan?'<span class="badge bb">'+d.clan.name+'</span>':'')
+    +'<span class="badge bgr">Lv '+(d.expLevel||1)+'</span>'
+    +(d.warPreference==='in'?'<span class="badge bg">War ON</span>':'')
+    +'</div></div>'
+    +thBox(d.townHallLevel)+'</div>'
+
+    // STATS
+    +'<div class="g3">'
+    +'<div class="card"><div class="ct">Combat</div><div class="s2">'
+    +'<div class="si"><div class="v vg">'+(d.warStars||0).toLocaleString()+'</div><div class="k">War Stars</div></div>'
+    +'<div class="si"><div class="v vgr">'+(d.attackWins||0).toLocaleString()+'</div><div class="k">Atk Wins</div></div>'
+    +'<div class="si"><div class="v vb">'+(d.defenseWins||0).toLocaleString()+'</div><div class="k">Def Wins</div></div>'
+    +'<div class="si"><div class="v">'+(d.bestTrophies||0).toLocaleString()+'</div><div class="k">Best Trofi</div></div>'
+    +'</div></div>'
+    +'<div class="card"><div class="ct">Donasi</div><div class="s2">'
+    +'<div class="si"><div class="v vg">'+fmt(d.donations||0)+'</div><div class="k">Donasi</div></div>'
+    +'<div class="si"><div class="v vb">'+fmt(d.donationsReceived||0)+'</div><div class="k">Diterima</div></div>'
+    +'<div class="si"><div class="v vp">'+(d.expLevel||1)+'</div><div class="k">Level XP</div></div>'
+    +'<div class="si"><div class="v">'+(d.builderHallLevel||'-')+'</div><div class="k">Builder Hall</div></div>'
+    +'</div></div>'
+    +'<div class="card"><div class="ct">Klan</div>'+clanH+'</div></div>'
+
+    // HEROES
+    +(allH.length?'<div class="card gf"><div class="ct">Heroes ('+allH.length+')</div><div class="hgrid">'+allH.map(heroCard).join('')+'</div></div>':'')
+
+    // TROOPS & SPELLS
+    +'<div class="g2">'
+    +'<div class="card"><div class="ct">Troops ('+troops.length+')</div><div class="tgrid">'+troops.map(function(t){return troopCard(t,false);}).join('')+'</div></div>'
+    +'<div class="card"><div class="ct">Spells ('+spells.length+')</div><div class="tgrid">'+spells.map(function(t){return troopCard(t,true);}).join('')+'</div></div>'
+    +'</div>'
+
+    +((siege.length||bbT.length)?'<div class="g2">'
+      +(siege.length?'<div class="card"><div class="ct">Siege Machines</div><div class="tgrid">'+siege.map(function(t){return troopCard(t,false);}).join('')+'</div></div>':'')
+      +(bbT.length?'<div class="card"><div class="ct">Builder Base Troops</div><div class="tgrid">'+bbT.map(function(t){return troopCard(t,false);}).join('')+'</div></div>':'')
+      +'</div>':'')
+
+    +(achH?'<div class="card gf"><div class="ct">Achievements</div><div class="alist">'+achH+'</div></div>':'');
+}
+
+// ============================================
+// RENDER CLAN (with tabs: Info, Members, CWL)
+// ============================================
+function renderClan(d){
+  var m = d.memberList||[];
+  var badge = d.badgeUrls
+    ?'<img src="'+(d.badgeUrls.medium||d.badgeUrls.small)+'" style="width:70px;height:70px;object-fit:contain;flex-shrink:0;position:relative;z-index:1" onerror="this.style.display=\'none\'">'
+    :'<div class="av">'+(d.name||'?').charAt(0)+'</div>';
+
+  var rTroops = RANDOM_TROOPS.slice().sort(function(){return Math.random()-.5;}).slice(0,4)
+    .map(function(n){return TROOP_IMG[n]?'<img src="'+TROOP_IMG[n]+'" onerror="this.style.display=\'none\'">':''}).join('');
+
+  var mH = m.map(function(x){
+    var tc2 = thCfg(x.townHallLevel||1);
+    return '<div class="mc" onclick="searchPlayer(\''+x.tag+'\')">'
+      +'<div class="mth" style="background:linear-gradient(135deg,'+tc2.bg+','+tc2.bg+'aa);border:1px solid '+tc2.bd+';color:'+tc2.fc+'">'+(x.townHallLevel||'?')+'</div>'
+      +'<div style="min-width:0;flex:1">'
+      +'<div style="font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+x.name+'</div>'
+      +'<div style="font-size:.67rem;color:var(--muted)">'+x.tag+'</div>'
+      +'<div style="font-size:.75rem;color:var(--gold);margin-top:1px">'+(x.trophies||0).toLocaleString()+' trofi</div>'
+      +'<div style="font-size:.63rem;color:var(--muted)">'+roleFmt(x.role)+'</div>'
+      +'</div></div>';
+  }).join('');
+
+  var header = '<div class="info-banner">Data dari CoC API. Klik anggota untuk lihat profil. Tab CWL untuk Clan War League.</div>'
+    +'<div class="ph">'
+    +'<div class="ph-glow"></div>'
+    +'<div class="ph-troops-bg">'+rTroops+'</div>'
+    +badge
+    +'<div style="flex:1;min-width:0;position:relative;z-index:1">'
+    +'<div class="pname">'+(d.name||'Unknown')+'</div>'
+    +'<div class="ptag">'+d.tag+'</div>'
+    +'<div class="badges">'
+    +'<span class="badge bg">Level '+(d.clanLevel||1)+'</span>'
+    +'<span class="badge bb">'+m.length+' Anggota</span>'
+    +'<span class="badge bgr">'+(d.clanPoints||0).toLocaleString()+' Poin</span>'
+    +'<span class="badge bp">'+(d.type||'Open')+'</span>'
+    +'</div>'
+    +(d.description?'<p style="color:var(--muted);font-size:.8rem;margin-top:8px;line-height:1.5">'+d.description+'</p>':'')
+    +'</div>'
+    +'<div class="th-box" style="background:linear-gradient(135deg,#2a1800,#6a4400);border:2px solid var(--gold);box-shadow:0 4px 16px rgba(245,200,66,.2)">'
+    +'<div class="th-n" style="color:var(--gold)">'+(d.clanLevel||1)+'</div>'
+    +'<div class="th-l" style="color:var(--gold2)">Clan Level</div>'
+    +'</div></div>';
+
+  var statsHTML =
+    '<div class="g2">'
+    +'<div class="card"><div class="ct">War Record</div><div class="s3">'
+    +'<div class="si"><div class="v vgr" style="font-size:1.8rem">'+(d.warWins||0)+'</div><div class="k">Menang</div></div>'
+    +'<div class="si"><div class="v vr" style="font-size:1.8rem">'+(d.warLosses||0)+'</div><div class="k">Kalah</div></div>'
+    +'<div class="si"><div class="v" style="font-size:1.8rem;color:var(--muted)">'+(d.warTies||0)+'</div><div class="k">Seri</div></div>'
+    +'</div><div class="divider"></div><div class="s2">'
+    +'<div class="si"><div class="v vg">'+(d.warWinStreak||0)+'</div><div class="k">Win Streak</div></div>'
+    +'<div class="si"><div class="v" style="font-size:.9rem;color:var(--muted)">'+(d.warFrequency||'-')+'</div><div class="k">Frekuensi</div></div>'
+    +'</div></div>'
+    +'<div class="card"><div class="ct">Statistik</div><div class="s2">'
+    +'<div class="si"><div class="v vg">'+(d.clanPoints||0).toLocaleString()+'</div><div class="k">Home Poin</div></div>'
+    +'<div class="si"><div class="v vb">'+(d.clanBuilderBasePoints||d.clanVersusPoints||0).toLocaleString()+'</div><div class="k">BB Poin</div></div>'
+    +'<div class="si"><div class="v">'+m.length+'</div><div class="k">Anggota</div></div>'
+    +'<div class="si"><div class="v vgr">'+(d.clanLevel||1)+'</div><div class="k">Level</div></div>'
+    +'</div></div></div>';
+
+  var membersHTML = '<div class="card gf"><div class="ct">Anggota ('+m.length+')</div><div class="mgrid">'+mH+'</div></div>';
+
+  document.getElementById('results').innerHTML =
+    header
+    +'<div class="tabs" id="clan-tabs">'
+    +'<button class="tab-btn on" onclick="showClanTab(\'info\',this)">Info & Stats</button>'
+    +'<button class="tab-btn" onclick="showClanTab(\'members\',this)">Anggota ('+m.length+')</button>'
+    +'<button class="tab-btn" onclick="showClanTab(\'cwl\',this)">Clan War League</button>'
+    +'</div>'
+    +'<div id="tab-info">'+statsHTML+'</div>'
+    +'<div id="tab-members" style="display:none">'+membersHTML+'</div>'
+    +'<div id="tab-cwl" style="display:none"><div class="cwl-loading">Klik tab ini untuk memuat data CWL...</div></div>';
+}
+
+function showClanTab(tab, btn){
+  ['info','members','cwl'].forEach(function(t){
+    document.getElementById('tab-'+t).style.display = t===tab?'':'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.className='tab-btn';});
+  btn.className = 'tab-btn on';
+  if(tab==='cwl') loadCWL();
+}
+
+// ============================================
+// CWL - CLAN WAR LEAGUE
+// ============================================
+function loadCWL(){
+  if(cwlData){renderCWL(cwlData);return;}
+  document.getElementById('tab-cwl').innerHTML =
+    '<div class="spinner" style="margin:30px auto 10px"></div><div class="loading-txt">Memuat data Clan War League...</div>';
+
+  fetch(PROXY+'/cwl?tag='+encodeURIComponent(currentTag))
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d.reason||d.error){
+        document.getElementById('tab-cwl').innerHTML =
+          '<div class="err-box" style="margin-top:10px">CWL tidak tersedia saat ini.<br><small style="color:var(--muted)">Klan mungkin tidak sedang dalam musim CWL atau data belum tersedia.<br>Error: '+(d.message||d.reason||d.error)+'</small></div>';
+        return;
+      }
+      cwlData = d;
+      renderCWL(d);
+    })
+    .catch(function(e){
+      document.getElementById('tab-cwl').innerHTML =
+        '<div class="err-box" style="margin-top:10px">Gagal memuat CWL.<br><small>'+e.message+'</small></div>';
+    });
+}
+
+function renderCWL(d){
+  var rounds = d.rounds||[];
+  var clans  = d.clans||[];
+  var season = d.season||'-';
+
+  // Build rounds buttons
+  var roundBtns = '<div class="cwl-rounds">';
+  rounds.forEach(function(r,i){
+    roundBtns += '<button class="round-btn'+(i===0?' on':'')+'" onclick="showCWLRound('+i+',this)">Round '+(i+1)+'</button>';
+  });
+  roundBtns += '</div>';
+
+  // Season header
+  var header = '<div class="card gf" style="margin-bottom:14px">'
+    +'<div class="ct">Clan War League</div>'
+    +'<div class="s3">'
+    +'<div class="si"><div class="v vg">'+(d.season||'-')+'</div><div class="k">Season</div></div>'
+    +'<div class="si"><div class="v vb">'+clans.length+'</div><div class="k">Klan</div></div>'
+    +'<div class="si"><div class="v vp">'+rounds.length+'</div><div class="k">Rounds</div></div>'
+    +'</div></div>';
+
+  // Clans overview with TH breakdown
+  var clanCards = '<div class="card gf"><div class="ct">Klan Peserta</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">';
+  clans.forEach(function(c){
+    var badgeH = c.badgeUrls?'<img src="'+(c.badgeUrls.medium||c.badgeUrls.small)+'" style="width:36px;height:36px;object-fit:contain;flex-shrink:0" onerror="this.style.display=\'none\'">':'';
+    // TH breakdown from members
+    var thCount = {};
+    (c.members||[]).forEach(function(mem){
+      var th = mem.townHallLevel||0;
+      thCount[th] = (thCount[th]||0)+1;
+    });
+    var thChips = Object.keys(thCount).sort(function(a,b){return b-a;}).map(function(th){
+      var tc2=thCfg(parseInt(th));
+      return '<div class="th-chip" style="border-color:'+tc2.bd+'33"><span class="th-num" style="color:'+tc2.fc+'">'+th+'</span><span class="th-count">x'+thCount[th]+'</span></div>';
+    }).join('');
+    var isMyClan = c.tag===currentTag;
+    clanCards += '<div style="background:var(--bg3);border-radius:10px;padding:10px 12px;border:1px solid '+(isMyClan?'var(--gold)':'var(--border2)')+';transition:all .2s" '
+      +'onmouseover="this.style.borderColor=\'var(--border)\'" onmouseout="this.style.borderColor=\''+(isMyClan?'var(--gold)':'var(--border2))+'\'">'
+      +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
+      +badgeH
+      +'<div><div style="font-size:.82rem;font-weight:800;color:'+(isMyClan?'var(--gold)':'var(--text)')+'">'+c.name+'</div>'
+      +'<div style="font-size:.68rem;color:var(--muted)">'+c.tag+'</div>'
+      +(isMyClan?'<div style="font-size:.62rem;color:var(--gold);font-weight:800">KLAN ANDA</div>':'')
+      +'</div></div>'
+      +'<div class="th-breakdown">'+thChips+'</div>'
+      +'</div>';
+  });
+  clanCards += '</div></div>';
+
+  document.getElementById('tab-cwl').innerHTML = header + roundBtns + '<div id="cwl-wars-container"></div>' + clanCards;
+
+  // Load round 0 wars
+  if(rounds.length>0) showCWLRound(0, document.querySelector('.round-btn'));
+}
+
+function showCWLRound(idx, btn){
+  document.querySelectorAll('.round-btn').forEach(function(b){b.className='round-btn';});
+  if(btn) btn.className='round-btn on';
+
+  var container = document.getElementById('cwl-wars-container');
+  if(!container) return;
+
+  var rounds = cwlData.rounds||[];
+  var round  = rounds[idx];
+  if(!round||!round.warTags) return;
+
+  var warTags = round.warTags.filter(function(t){return t!=='#0';});
+  if(warTags.length===0){
+    container.innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">Belum ada data untuk round ini.</div>';
+    return;
+  }
+
+  container.innerHTML='<div class="spinner" style="margin:20px auto 8px"></div><div class="loading-txt">Memuat war round '+(idx+1)+'...</div>';
+
+  // Load all wars in round
+  var loaded = 0;
+  var warResults = {};
+  warTags.forEach(function(tag){
+    if(cwlWars[tag]){
+      warResults[tag]=cwlWars[tag];loaded++;
+      if(loaded===warTags.length) renderCWLRound(warTags,warResults,idx);
+    } else {
+      fetch(PROXY+'/war?warTag='+encodeURIComponent(tag))
+        .then(function(r){return r.json();})
+        .then(function(d){
+          cwlWars[tag]=d; warResults[tag]=d; loaded++;
+          if(loaded===warTags.length) renderCWLRound(warTags,warResults,idx);
+        })
+        .catch(function(){
+          warResults[tag]={error:true}; loaded++;
+          if(loaded===warTags.length) renderCWLRound(warTags,warResults,idx);
+        });
+    }
+  });
+}
+
+function renderCWLRound(warTags, warResults, roundIdx){
+  var container = document.getElementById('cwl-wars-container');
+  if(!container) return;
+  var html = '<div style="margin-bottom:14px">';
+  html += '<div style="font-family:SupercellMagic,Nunito,sans-serif;font-size:.75rem;color:var(--gold);margin-bottom:10px;letter-spacing:.5px">ROUND '+(roundIdx+1)+' — '+warTags.length+' PERTANDINGAN</div>';
+
+  warTags.forEach(function(tag){
+    var w = warResults[tag];
+    if(!w||w.error){
+      html += '<div class="cwl-war-card" style="color:var(--muted);font-size:.85rem">Data war tidak tersedia.</div>';
+      return;
+    }
+
+    var clan1 = w.clan||{};
+    var clan2 = w.opponent||{};
+    var state = w.state||'notInWar';
+    var stateLabel = {'inWar':'In War','warEnded':'Selesai','preparation':'Persiapan','notInWar':'Tidak Aktif'}[state]||state;
+    var stateClass = 'state-'+state;
+
+    // TH breakdown for opponent (enemy)
+    function thBreakdown(members){
+      var tc={};
+      (members||[]).forEach(function(m){var th=m.townHallLevel||0;tc[th]=(tc[th]||0)+1;});
+      return Object.keys(tc).sort(function(a,b){return b-a;}).map(function(th){
+        var cfg2=thCfg(parseInt(th));
+        return '<div class="th-chip" style="border-color:'+cfg2.bd+'44">'
+          +'<span class="th-num" style="color:'+cfg2.fc+'">TH'+th+'</span>'
+          +'<span class="th-count">x'+tc[th]+'</span></div>';
+      }).join('');
+    }
+
+    function clanBadgeSmall(c){
+      return c.badgeUrls
+        ?'<img src="'+(c.badgeUrls.medium||c.badgeUrls.small)+'" class="cwl-badge" onerror="this.style.display=\'none\'">'
+        :'<div class="cwl-badge" style="background:var(--bg3);border-radius:8px;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--muted)">?</div>';
+    }
+
+    var isMyClan1 = clan1.tag===currentTag;
+    var isMyClan2 = clan2.tag===currentTag;
+    var myClan    = isMyClan1?clan1:clan2;
+    var enemyClan = isMyClan1?clan2:clan1;
+
+    html += '<div class="cwl-war-card">'
+      // Header: Clan vs Clan
+      +'<div class="cwl-war-header">'
+      +'<div class="cwl-clan">'
+      +clanBadgeSmall(clan1)
+      +'<div>'
+      +'<div style="font-size:.85rem;font-weight:800;color:'+(isMyClan1?'var(--gold)':'var(--text)')+'">'+clan1.name+'</div>'
+      +(isMyClan1?'<div style="font-size:.62rem;color:var(--gold);font-weight:800">KLAN ANDA</div>':'<div style="font-size:.62rem;color:var(--muted)">Musuh</div>')
+      +'</div></div>'
+      +'<div class="cwl-vs">VS</div>'
+      +'<div class="cwl-clan">'
+      +clanBadgeSmall(clan2)
+      +'<div>'
+      +'<div style="font-size:.85rem;font-weight:800;color:'+(isMyClan2?'var(--gold)':'var(--text)')+'">'+clan2.name+'</div>'
+      +(isMyClan2?'<div style="font-size:.62rem;color:var(--gold);font-weight:800">KLAN ANDA</div>':'<div style="font-size:.62rem;color:var(--muted)">Musuh</div>')
+      +'</div></div>'
+      +'<div class="cwl-score">'
+      +'<span class="cwl-stars">'+(clan1.stars||0)+'★</span>'
+      +'<span style="color:var(--muted)"> - </span>'
+      +'<span class="cwl-stars">'+(clan2.stars||0)+'★</span>'
+      +'</div>'
+      +'<div class="'+'war-state '+stateClass+'">'+stateLabel+'</div>'
+      +'</div>'
+
+      // Score detail
+      +'<div style="display:flex;gap:16px;font-size:.78rem;color:var(--muted);margin-bottom:12px;flex-wrap:wrap">'
+      +'<span>Destruction: <strong style="color:var(--text)">'+((clan1.destructionPercentage||0)).toFixed(1)+'%</strong> vs <strong style="color:var(--text)">'+((clan2.destructionPercentage||0)).toFixed(1)+'%</strong></span>'
+      +'<span>Attacks: <strong style="color:var(--text)">'+(clan1.attacks||0)+'/'+w.teamSize+'</strong> vs <strong style="color:var(--text)">'+(clan2.attacks||0)+'/'+w.teamSize+'</strong></span>'
+      +'</div>'
+
+      // Enemy TH Breakdown
+      +'<div style="font-size:.7rem;color:var(--muted);margin-bottom:6px;font-weight:700">Komposisi TH — '+enemyClan.name+':</div>'
+      +'<div class="th-breakdown">'+thBreakdown(enemyClan.members)+'</div>'
+
+      // My clan TH breakdown
+      +'<div style="font-size:.7rem;color:var(--muted);margin:8px 0 6px;font-weight:700">Komposisi TH — '+myClan.name+':</div>'
+      +'<div class="th-breakdown">'+thBreakdown(myClan.members)+'</div>'
+      +'</div>';
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function searchPlayer(tag){setMode('player');document.getElementById('tag-input').value=tag;doSearch();}
+function searchClan(tag){setMode('clan');document.getElementById('tag-input').value=tag;doSearch();}
+
+// ============================================
+// DEMO DATA
+// ============================================
+var DP={name:"WarriorKing",tag:"#2PP9UV2QL",townHallLevel:18,expLevel:280,trophies:6200,bestTrophies:6500,warStars:2800,attackWins:4500,defenseWins:1500,donations:15000,donationsReceived:9500,builderHallLevel:10,clan:{name:"Elite Destroyers",tag:"#YCYG2YU",clanLevel:20,badgeUrls:{medium:"https://api-assets.clashofclans.com/badges/200/ROdBKZFVVBJFcqQxkA0sZ1X1eFOoAi2ksKG1Ye0l-0I.png"}},role:"coLeader",warPreference:"in",league:{name:"Legend League",iconUrls:{medium:"https://api-assets.clashofclans.com/leagues/288/R2zmhyqQ0_lKcDR5EyghXCxgyC9mm_mVMIjAbmGoZtw.png"}},heroes:[{name:"Barbarian King",level:100,maxLevel:100,village:"home"},{name:"Archer Queen",level:100,maxLevel:100,village:"home"},{name:"Minion Prince",level:45,maxLevel:45,village:"home"},{name:"Grand Warden",level:65,maxLevel:65,village:"home"},{name:"Royal Champion",level:40,maxLevel:40,village:"home"},{name:"Battle Machine",level:30,maxLevel:30,village:"builderBase"}],troops:[{name:"Barbarian",level:12,maxLevel:12},{name:"Archer",level:12,maxLevel:12},{name:"Giant",level:12,maxLevel:12},{name:"Goblin",level:10,maxLevel:10},{name:"Wall Breaker",level:13,maxLevel:13},{name:"Balloon",level:12,maxLevel:12},{name:"Wizard",level:11,maxLevel:11},{name:"Healer",level:8,maxLevel:8},{name:"Dragon",level:10,maxLevel:10},{name:"P.E.K.K.A",level:11,maxLevel:11},{name:"Baby Dragon",level:9,maxLevel:9},{name:"Miner",level:11,maxLevel:11},{name:"Electro Dragon",level:8,maxLevel:8},{name:"Yeti",level:6,maxLevel:6},{name:"Dragon Rider",level:5,maxLevel:5},{name:"Wall Wrecker",level:4,maxLevel:4},{name:"Log Launcher",level:4,maxLevel:4}],spells:[{name:"Lightning Spell",level:11,maxLevel:11},{name:"Healing Spell",level:10,maxLevel:10},{name:"Rage Spell",level:8,maxLevel:8},{name:"Freeze Spell",level:8,maxLevel:8},{name:"Earthquake Spell",level:6,maxLevel:6},{name:"Haste Spell",level:6,maxLevel:6},{name:"Clone Spell",level:7,maxLevel:7},{name:"Bat Spell",level:5,maxLevel:5},{name:"Invisibility Spell",level:5,maxLevel:5},{name:"Skeleton Spell",level:6,maxLevel:6},{name:"Poison Spell",level:7,maxLevel:7},{name:"Recall Spell",level:4,maxLevel:4}],achievements:[{name:"Gold Grab",stars:3,value:100000000,completionInfo:"Gold"},{name:"Elixir Escapade",stars:3,value:100000000,completionInfo:"Elixir"},{name:"Heroic Heist",stars:3,value:6000000,completionInfo:"Dark Elixir"},{name:"War Hero",stars:3,value:2500,completionInfo:"War Stars"},{name:"Unbreakable",stars:3,value:5000,completionInfo:"Defenses Won"}]};
+var DC={name:"Elite Destroyers",tag:"#YCYG2YU",type:"inviteOnly",description:"Klan perang top Indonesia! Selalu aktif war.",clanLevel:20,clanPoints:58000,clanVersusPoints:45000,warWins:450,warLosses:90,warTies:15,warWinStreak:12,warFrequency:"always",badgeUrls:{medium:"https://api-assets.clashofclans.com/badges/200/ROdBKZFVVBJFcqQxkA0sZ1X1eFOoAi2ksKG1Ye0l-0I.png"},memberList:[{name:"StarBreaker",tag:"#LLUJR8PQ",role:"leader",expLevel:285,trophies:6800,townHallLevel:18},{name:"WarriorKing",tag:"#2PP9UV2QL",role:"coLeader",expLevel:280,trophies:6200,townHallLevel:18},{name:"ShadowSlayer",tag:"#8YQ2PRVU",role:"elder",expLevel:240,trophies:5800,townHallLevel:17},{name:"IronFist",tag:"#9RLUQVGJ",role:"elder",expLevel:220,trophies:5400,townHallLevel:16},{name:"NightRaider",tag:"#YJP2GVRU",role:"elder",expLevel:200,trophies:5000,townHallLevel:15},{name:"CrystalWing",tag:"#PQVR9LJU",role:"member",expLevel:180,trophies:4600,townHallLevel:14}]};
+
+function loadDemo(){
+  document.getElementById('home').style.display='none';
+  document.getElementById('results').style.display='';
+  currentData = mode==='clan'?DC:DP;
+  currentTag = currentData.tag;
+  cwlData=null; cwlWars={};
+  if(mode==='clan') renderClan(DC); else renderPlayer(DP);
+}
+</script>
+</body>
+</html>
